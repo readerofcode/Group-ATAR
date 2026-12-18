@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QCAA Anonymous ATAR &amp; Subject Marks</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --input-bg: #0f172a;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --accent: #818cf8;
+      --success: #34d399;
+      --danger: #f87171;
+      --danger-bg: rgba(248, 113, 113, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: clamp(14px, 4vw, 40px);
+    }
+
+    /* Top Progress Bar */
+    .progress-container {
+      width: clamp(280px, 90vw, 760px);
+      height: 8px;
+      background-color: var(--card-bg);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 18px;
+      border: 1px solid var(--border);
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 33.33%;
+      background: linear-gradient(90deg, #6366f1, #a855f7);
+      transition: width 0.4s ease;
+    }
+
+    /* Slide Deck Container */
+    .deck-container {
+      width: clamp(280px, 90vw, 760px);
+      min-height: clamp(360px, 55vh, 480px);
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: clamp(12px, 2vw, 24px);
+      padding: clamp(20px, 4.5vw, 42px);
+      box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    /* Individual Slide */
+    .slide {
+      display: none;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      flex-grow: 1;
+    }
+
+    .slide.active {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .anon-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+      background: rgba(52, 211, 153, 0.12);
+      color: var(--success);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .slide-number {
+      font-size: clamp(12px, 1.4vw, 13px);
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    .question-title {
+      font-size: clamp(1.25rem, 2.6vw, 1.7rem);
+      font-weight: 700;
+      margin-bottom: 8px;
+      line-height: 1.3;
+    }
+
+    .question-subtitle {
+      color: var(--text-muted);
+      font-size: clamp(13px, 1.5vw, 15px);
+      margin-bottom: 22px;
+      line-height: 1.5;
+    }
+
+    /* Form Fields */
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .optional-tag {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .field-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 12px 14px;
+      background-color: var(--input-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 15px;
+      transition: border-color 0.2s;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* Subjects List */
+    .subjects-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .subject-card {
+      background-color: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .subject-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .subject-index {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-remove {
+      background: transparent;
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      color: var(--danger);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-remove:hover {
+      background: var(--danger-bg);
+    }
+
+    .subject-marks-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 540px) {
+      .subject-marks-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .custom-subject-wrap {
+      display: none;
+    }
+
+    .custom-subject-wrap.visible {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .btn-add-subject {
+      align-self: flex-start;
+      background: rgba(129, 140, 248, 0.12);
+      color: var(--accent);
+      border: 1.5px dashed rgba(129, 140, 248, 0.45);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .btn-add-subject:hover {
+      background: rgba(129, 140, 248, 0.2);
+      border-color: var(--accent);
+    }
+
+    .btn-add-subject:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Review Card */
+    .review-box {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .review-atar-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .review-stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .review-stat-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .review-subjects {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .review-subject-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      gap: 10px;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.45);
+    }
+
+    .review-subject-row:last-child {
+      border-bottom: none;
+    }
+
+    .review-subject-marks {
+      color: var(--text-muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Inline Error Banner */
+    .error-banner {
+      display: none;
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--danger-bg);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      color: var(--danger);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .error-banner.visible {
+      display: block;
+    }
+
+    /* Navigation Controls */
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn {
+      padding: clamp(10px, 1.8vw, 13px) clamp(18px, 3vw, 26px);
+      font-size: clamp(14px, 1.5vw, 15px);
+      font-weight: 600;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.1s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-prev {
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .btn-prev:hover {
+      color: var(--text);
+    }
+
+    .btn-next,
+    .btn-submit {
+      background: var(--primary);
+      color: white;
+      margin-left: auto;
+    }
+
+    .btn-next:hover,
+    .btn-submit:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-next:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    /* Thank You Slide */
+    .success-slide {
+      text-align: center;
+      justify-content: center !important;
+      align-items: center;
+      padding: 20px 0;
+    }
+
+    .success-icon {
+      font-size: clamp(44px, 8vw, 60px);
+      margin-bottom: 14px;
+    }
+
+    .btn-reset {
+      margin-top: 22px;
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+
+    .btn-reset:hover {
+      background: rgba(129, 140, 248, 0.12);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Progress Bar -->
+  <div class="progress-container">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <!-- Slide Deck Card -->
+  <div class="deck-container">
+    <form id="qcaaSurveyForm" action="https://formspree.io/f/mqpkavow" method="POST" novalidate>
+
+      <!-- Slide 1: Anonymous ATAR -->
+      <div class="slide active" data-slide="1">
+        <span class="anon-badge">100% Anonymous • No name or email collected</span>
+        <div class="slide-number">Step 1 of 3</div>
+        <h2 class="question-title">Enter Your ATAR Results</h2>
+        <p class="question-subtitle">
+          Share your QCAA results anonymously to help build group ATAR statistics.
+        </p>
+
+        <div class="field-grid">
+          <div class="field-group">
+            <label class="field-label" for="atarInput">
+              <span>ATAR</span>
+            </label>
+            <input
+              type="number"
+              id="atarInput"
+              name="atar"
+              min="0"
+              max="99.95"
+              step="0.05"
+              placeholder="e.g. 92.45"
+              required
+            />
+            <span class="field-hint">Enter a value between 0.00 and 99.95</span>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="adjustedAtarInput">
+              <span>Adjusted ATAR</span>
+              <span class="optional-tag">Optional</span>
+            </label>
+            <input
+              type="number"
+              id="adjustedAtarInput"
+              name="adjusted_atar"
+              min="0"
+              max="99.95"
+              step="0.05"
+              placeholder="e.g. 94.45"
+            />
+            <span class="field-hint">Selection rank after QTAC / EAS adjustments, if applicable</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Slide 2: QCAA Subjects & Marks -->
+      <div class="slide" data-slide="2">
+        <div class="slide-number">Step 2 of 3</div>
+        <h2 class="question-title">Select Your QCAA Subjects &amp; Marks</h2>
+        <p class="question-subtitle">
+          Add your subjects (typically 5–6) along with your Overall Mark (/100) and External Exam mark.
+        </p>
+
+        <div class="subjects-list" id="subjectsList"></div>
+
+        <button type="button" class="btn-add-subject" id="addSubjectBtn">+ Add Another Subject</button>
+      </div>
+
+      <!-- Slide 3: Review & Submit -->
+      <div class="slide" data-slide="3">
+        <div class="slide-number">Step 3 of 3</div>
+        <h2 class="question-title">Review Your Anonymous Submission</h2>
+        <p class="question-subtitle">
+          Check your ATAR and subject marks below before submitting.
+        </p>
+
+        <div class="review-box" id="reviewBox"></div>
+
+        <div class="field-group">
+          <label class="field-label" for="notesInput">
+            <span>Additional Notes</span>
+            <span class="optional-tag">Optional</span>
+          </label>
+          <textarea
+            id="notesInput"
+            name="notes"
+            rows="3"
+            placeholder="Optional non-identifying notes (e.g. graduation year, applied/VET subject info)..."
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- Slide 4: Completion Screen -->
+      <div class="slide success-slide" data-slide="4">
+        <div class="success-icon">🎉</div>
+        <h2 class="question-title">Thank You!</h2>
+        <p class="question-subtitle" id="finalSummaryText" style="margin-bottom: 0;">
+          Your QCAA marks and ATAR have been submitted anonymously.
+        </p>
+        <button type="button" class="btn btn-reset" id="resetBtn">Submit Another Response</button>
+      </div>
+
+      <div class="error-banner" id="errorBanner" role="alert"></div>
+    </form>
+
+    <!-- Navigation Controls -->
+    <div class="controls" id="controls">
+      <button type="button" class="btn btn-prev" id="prevBtn" style="visibility: hidden;">← Back</button>
+      <button type="button" class="btn btn-next" id="nextBtn">Next →</button>
+    </div>
+  </div>
+
+  <script>
+    const QCAA_SUBJECT_GROUPS = [
+      {
+        label: 'English',
+        subjects: [
+          { name: 'English', eaMax: 25 },
+          { name: 'English & Literature Extension', eaMax: 25 },
+          { name: 'English as an Additional Language', eaMax: 25 },
+          { name: 'Literature', eaMax: 25 }
+        ]
+      },
+      {
+        label: 'Mathematics',
+        subjects: [
+          { name: 'General Mathematics', eaMax: 50 },
+          { name: 'Mathematical Methods', eaMax: 50 },
+          { name: 'Specialist Mathematics', eaMax: 50 }
+        ]
+      },
+      {
+        label: 'Sciences',
+        subjects: [
+          { name: 'Agricultural Science', eaMax: 50 },
+          { name: 'Biology', eaMax: 50 },
+          { name: 'Chemistry', eaMax: 50 },
+          { name: 'Earth & Environmental Science', eaMax: 50 },
+          { name: 'Marine Science', eaMax: 50 },
+          { name: 'Physics', eaMax: 50 },
+          { name: 'Psychology', eaMax: 50 }
+        ]
+      },
+      {
+        label: 'Humanities & Social Sciences',
+        subjects: [
+          { name: 'Aboriginal & Torres Strait Islander Studies', eaMax: 25 },
+          { name: 'Ancient History', eaMax: 25 },
+          { name: 'Business', eaMax: 25 },
+          { name: 'Economics', eaMax: 25 },
+          { name: 'Geography', eaMax: 25 },
+          { name: 'Legal Studies', eaMax: 25 },
+          { name: 'Modern History', eaMax: 25 },
+          { name: 'Philosophy & Reason', eaMax: 25 },
+          { name: 'Study of Religion', eaMax: 25 }
+        ]
+      },
+      {
+        label: 'Technologies',
+        subjects: [
+          { name: 'Aerospace Systems', eaMax: 25 },
+          { name: 'Design', eaMax: 25 },
+          { name: 'Digital Solutions', eaMax: 25 },
+          { name: 'Engineering', eaMax: 25 },
+          { name: 'Food & Nutrition', eaMax: 25 }
+        ]
+      },
+      {
+        label: 'The Arts',
+        subjects: [
+          { name: 'Dance', eaMax: 25 },
+          { name: 'Drama', eaMax: 25 },
+          { name: 'Film, Television & New Media', eaMax: 25 },
+          { name: 'Music', eaMax: 25 },
+          { name: 'Music Extension', eaMax: 25 },
+          { name: 'Visual Art', eaMax: 25 }
+        ]
+      },
+      {
+        label: 'Health & Physical Education',
+        subjects: [
+          { name: 'Health', eaMax: 25 },
+          { name: 'Physical Education', eaMax: 25 }
+        ]
+      },
+      {
+        label: 'Languages',
+        subjects: [
+          { name: 'Chinese', eaMax: 25 },
+          { name: 'Chinese Extension', eaMax: 25 },
+          { name: 'French', eaMax: 25 },
+          { name: 'French Extension', eaMax: 25 },
+          { name: 'German', eaMax: 25 },
+          { name: 'German Extension', eaMax: 25 },
+          { name: 'Italian', eaMax: 25 },
+          { name: 'Japanese', eaMax: 25 },
+          { name: 'Korean', eaMax: 25 },
+          { name: 'Latin', eaMax: 25 },
+          { name: 'Spanish', eaMax: 25 }
+        ]
+      },
+      {
+        label: 'Other',
+        subjects: [
+          { name: 'Other / Applied / VET', eaMax: 100 }
+        ]
+      }
+    ];
+
+    const MAX_SUBJECTS = 8;
+    const form = document.getElementById('qcaaSurveyForm');
+    const slides = document.querySelectorAll('.slide');
+    const totalSteps = slides.length - 1;
+    let currentSlide = 1;
+
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const controls = document.getElementById('controls');
+    const progressBar = document.getElementById('progressBar');
+    const subjectsList = document.getElementById('subjectsList');
+    const addSubjectBtn = document.getElementById('addSubjectBtn');
+    const reviewBox = document.getElementById('reviewBox');
+    const errorBanner = document.getElementById('errorBanner');
+    const resetBtn = document.getElementById('resetBtn');
+
+    function showError(message) {
+      errorBanner.textContent = message;
+      errorBanner.classList.add('visible');
+    }
+
+    function clearError() {
+      errorBanner.textContent = '';
+      errorBanner.classList.remove('visible');
+    }
+
+    function getSubjectEaMax(subjectName) {
+      for (const group of QCAA_SUBJECT_GROUPS) {
+        const match = group.subjects.find((s) => s.name === subjectName);
+        if (match) return match.eaMax;
+      }
+      return 25;
+    }
+
+    function buildSubjectSelectHtml() {
+      let options = '<option value="">-- Choose a QCAA subject --</option>';
+      for (const group of QCAA_SUBJECT_GROUPS) {
+        options += `<optgroup label="${group.label}">`;
+        for (const subject of group.subjects) {
+          options += `<option value="${subject.name}">${subject.name}</option>`;
+        }
+        options += '</optgroup>';
+      }
+      return options;
+    }
+
+    function refreshSubjectHeaders() {
+      const cards = subjectsList.querySelectorAll('.subject-card');
+      cards.forEach((card, idx) => {
+        card.querySelector('.subject-index').textContent = `Subject ${idx + 1}`;
+        const removeBtn = card.querySelector('.btn-remove');
+        removeBtn.style.display = cards.length > 1 ? 'inline-block' : 'none';
+      });
+      addSubjectBtn.disabled = cards.length >= MAX_SUBJECTS;
+    }
+
+    function createSubjectCard() {
+      const card = document.createElement('div');
+      card.className = 'subject-card';
+      card.innerHTML = `
+        <div class="subject-card-header">
+          <span class="subject-index">Subject</span>
+          <button type="button" class="btn-remove">Remove</button>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label"><span>QCAA Subject</span></label>
+          <select class="subject-select" required>
+            ${buildSubjectSelectHtml()}
+          </select>
+        </div>
+
+        <div class="custom-subject-wrap">
+          <label class="field-label"><span>Custom Subject Name</span></label>
+          <input type="text" class="custom-subject-input" placeholder="Enter subject or qualification name" />
+        </div>
+
+        <div class="subject-marks-grid">
+          <div class="field-group">
+            <label class="field-label"><span>Overall Mark</span></label>
+            <input type="number" class="overall-input" min="0" max="100" step="0.1" placeholder="0 – 100" required />
+            <span class="field-hint">Out of 100</span>
+          </div>
+          <div class="field-group">
+            <label class="field-label"><span>External Exam Mark</span></label>
+            <input type="number" class="external-input" min="0" max="100" step="0.1" placeholder="e.g. 21 or 43" required />
+            <span class="field-hint ea-hint">Usually out of 25 (or 50 for Maths/Science)</span>
+          </div>
+        </div>
+      `;
+
+      const selectEl = card.querySelector('.subject-select');
+      const customWrap = card.querySelector('.custom-subject-wrap');
+      const customInput = card.querySelector('.custom-subject-input');
+      const eaHint = card.querySelector('.ea-hint');
+      const removeBtn = card.querySelector('.btn-remove');
+
+      selectEl.addEventListener('change', () => {
+        clearError();
+        const selected = selectEl.value;
+        if (selected === 'Other / Applied / VET') {
+          customWrap.classList.add('visible');
+          customInput.required = true;
+          eaHint.textContent = 'Enter mark (or 0 if no external exam)';
+        } else {
+          customWrap.classList.remove('visible');
+          customInput.required = false;
+          customInput.value = '';
+          if (selected) {
+            const eaMax = getSubjectEaMax(selected);
+            eaHint.textContent = `Typically out of ${eaMax} (or enter % out of 100)`;
+          } else {
+            eaHint.textContent = 'Usually out of 25 (or 50 for Maths/Science)';
+          }
+        }
+      });
+
+      removeBtn.addEventListener('click', () => {
+        card.remove();
+        refreshSubjectHeaders();
+        clearError();
+      });
+
+      subjectsList.appendChild(card);
+      refreshSubjectHeaders();
+    }
+
+    function collectSubjectData() {
+      const cards = subjectsList.querySelectorAll('.subject-card');
+      const subjects = [];
+      cards.forEach((card) => {
+        const selected = card.querySelector('.subject-select').value;
+        const customName = card.querySelector('.custom-subject-input').value.trim();
+        const name = selected === 'Other / Applied / VET' ? (customName || selected) : selected;
+        const overall = card.querySelector('.overall-input').value.trim();
+        const external = card.querySelector('.external-input').value.trim();
+        subjects.push({ selected, name, overall, external });
+      });
+      return subjects;
+    }
+
+    function renderReview() {
+      const atar = parseFloat(document.getElementById('atarInput').value).toFixed(2);
+      const adjRaw = document.getElementById('adjustedAtarInput').value.trim();
+      const adj = adjRaw !== '' ? parseFloat(adjRaw).toFixed(2) : 'Not provided';
+      const subjects = collectSubjectData();
+
+      reviewBox.innerHTML = '';
+
+      const atarRow = document.createElement('div');
+      atarRow.className = 'review-atar-row';
+      atarRow.innerHTML = `
+        <div>
+          <div class="review-stat-label">ATAR</div>
+          <div class="review-stat-value">${atar}</div>
+        </div>
+        <div>
+          <div class="review-stat-label">Adjusted ATAR</div>
+          <div class="review-stat-value">${adj}</div>
+        </div>
+      `;
+      reviewBox.appendChild(atarRow);
+
+      const subjWrap = document.createElement('div');
+      subjWrap.className = 'review-subjects';
+      subjects.forEach((subj) => {
+        const row = document.createElement('div');
+        row.className = 'review-subject-row';
+
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = subj.name;
+
+        const marksSpan = document.createElement('span');
+        marksSpan.className = 'review-subject-marks';
+        marksSpan.textContent = `Overall: ${subj.overall}/100  •  EA: ${subj.external}`;
+
+        row.appendChild(nameSpan);
+        row.appendChild(marksSpan);
+        subjWrap.appendChild(row);
+      });
+      reviewBox.appendChild(subjWrap);
+    }
+
+    function updateSlide() {
+      clearError();
+      slides.forEach((slide) => {
+        const slideIndex = parseInt(slide.dataset.slide, 10);
+        slide.classList.toggle('active', slideIndex === currentSlide);
+      });
+
+      const progressPercent = Math.min((currentSlide / totalSteps) * 100, 100);
+      progressBar.style.width = `${progressPercent}%`;
+
+      prevBtn.style.visibility = currentSlide === 1 ? 'hidden' : 'visible';
+
+      if (currentSlide === totalSteps) {
+        renderReview();
+        controls.style.display = 'flex';
+        nextBtn.textContent = 'Submit Anonymously ✓';
+        nextBtn.classList.add('btn-submit');
+      } else if (currentSlide > totalSteps) {
+        controls.style.display = 'none';
+      } else {
+        controls.style.display = 'flex';
+        nextBtn.textContent = 'Next →';
+        nextBtn.classList.remove('btn-submit');
+      }
+    }
+
+    function validateCurrentSlide() {
+      clearError();
+
+      if (currentSlide === 1) {
+        const atarEl = document.getElementById('atarInput');
+        const adjEl = document.getElementById('adjustedAtarInput');
+        const atarVal = parseFloat(atarEl.value);
+
+        if (atarEl.value.trim() === '' || Number.isNaN(atarVal) || atarVal < 0 || atarVal > 99.95) {
+          atarEl.focus();
+          showError('Please enter a valid ATAR between 0.00 and 99.95.');
+          return false;
+        }
+
+        if (adjEl.value.trim() !== '') {
+          const adjVal = parseFloat(adjEl.value);
+          if (Number.isNaN(adjVal) || adjVal < 0 || adjVal > 99.95) {
+            adjEl.focus();
+            showError('Adjusted ATAR must be between 0.00 and 99.95 (or leave blank).');
+            return false;
+          }
+        }
+        return true;
+      }
+
+      if (currentSlide === 2) {
+        const cards = subjectsList.querySelectorAll('.subject-card');
+        const seenSubjects = new Set();
+
+        for (let i = 0; i < cards.length; i++) {
+          const card = cards[i];
+          const selectEl = card.querySelector('.subject-select');
+          const customEl = card.querySelector('.custom-subject-input');
+          const overallEl = card.querySelector('.overall-input');
+          const externalEl = card.querySelector('.external-input');
+
+          if (!selectEl.value) {
+            selectEl.focus();
+            showError(`Please choose a QCAA subject for Subject ${i + 1}.`);
+            return false;
+          }
+
+          if (selectEl.value === 'Other / Applied / VET' && !customEl.value.trim()) {
+            customEl.focus();
+            showError(`Please enter the custom subject name for Subject ${i + 1}.`);
+            return false;
+          }
+
+          if (selectEl.value !== 'Other / Applied / VET') {
+            if (seenSubjects.has(selectEl.value)) {
+              selectEl.focus();
+              showError(`"${selectEl.value}" is selected more than once. Please choose distinct subjects.`);
+              return false;
+            }
+            seenSubjects.add(selectEl.value);
+          }
+
+          const overallVal = parseFloat(overallEl.value);
+          if (overallEl.value.trim() === '' || Number.isNaN(overallVal) || overallVal < 0 || overallVal > 100) {
+            overallEl.focus();
+            showError(`Please enter a valid Overall Mark (0–100) for Subject ${i + 1}.`);
+            return false;
+          }
+
+          const externalVal = parseFloat(externalEl.value);
+          if (externalEl.value.trim() === '' || Number.isNaN(externalVal) || externalVal < 0 || externalVal > 100) {
+            externalEl.focus();
+            showError(`Please enter a valid External Exam mark (0–100) for Subject ${i + 1}.`);
+            return false;
+          }
+        }
+        return true;
+      }
+
+      return true;
+    }
+
+    async function submitToFormspree() {
+      nextBtn.textContent = 'Sending...';
+      nextBtn.disabled = true;
+      prevBtn.disabled = true;
+
+      const formData = new FormData();
+      const atarVal = parseFloat(document.getElementById('atarInput').value).toFixed(2);
+      const adjRaw = document.getElementById('adjustedAtarInput').value.trim();
+      const adjVal = adjRaw !== '' ? parseFloat(adjRaw).toFixed(2) : 'N/A';
+      const notesVal = document.getElementById('notesInput').value.trim();
+      const subjects = collectSubjectData();
+
+      formData.append('atar', atarVal);
+      formData.append('adjusted_atar', adjVal);
+      formData.append('subject_count', String(subjects.length));
+
+      const summaryLines = subjects.map(
+        (s, idx) => `${idx + 1}. ${s.name} — Overall: ${s.overall}/100, External Exam: ${s.external}`
+      );
+      formData.append('subjects_summary', summaryLines.join('\n'));
+
+      subjects.forEach((s, idx) => {
+        const n = idx + 1;
+        formData.append(`subject_${n}_name`, s.name);
+        formData.append(`subject_${n}_overall`, s.overall);
+        formData.append(`subject_${n}_external`, s.external);
+      });
+
+      if (notesVal) {
+        formData.append('notes', notesVal);
+      }
+
+      try {
+        const response = await fetch(form.action, {
+          method: 'POST',
+          body: formData,
+          headers: {
+            Accept: 'application/json'
+          }
+        });
+
+        if (response.ok) {
+          currentSlide++;
+          updateSlide();
+        } else {
+          showError('There was a problem submitting your response. Please verify the Formspree endpoint and try again.');
+          nextBtn.textContent = 'Submit Anonymously ✓';
+        }
+      } catch (error) {
+        showError('Network error. Please check your internet connection and try again.');
+        nextBtn.textContent = 'Submit Anonymously ✓';
+      } finally {
+        nextBtn.disabled = false;
+        prevBtn.disabled = false;
+      }
+    }
+
+    addSubjectBtn.addEventListener('click', () => {
+      if (subjectsList.querySelectorAll('.subject-card').length < MAX_SUBJECTS) {
+        createSubjectCard();
+      }
+    });
+
+    nextBtn.addEventListener('click', () => {
+      if (!validateCurrentSlide()) return;
+
+      if (currentSlide === totalSteps) {
+        submitToFormspree();
+      } else {
+        currentSlide++;
+        updateSlide();
+      }
+    });
+
+    prevBtn.addEventListener('click', () => {
+      if (currentSlide > 1) {
+        currentSlide--;
+        updateSlide();
+      }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      form.reset();
+      subjectsList.innerHTML = '';
+      createSubjectCard();
+      currentSlide = 1;
+      updateSlide();
+    });
+
+    // Initialize with one subject card
+    createSubjectCard();
+    updateSlide();
+  </script>
+</body>
+</html>
