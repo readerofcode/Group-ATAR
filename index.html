@@ -422,6 +422,16 @@
     .btn-reset:hover {
       background: rgba(129, 140, 248, 0.12);
     }
+
+    .btn-download {
+      margin-top: 22px;
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-download:hover {
+      background: var(--primary-hover);
+    }
   </style>
 </head>
 <body>
@@ -525,6 +535,7 @@
         <p class="question-subtitle" id="finalSummaryText" style="margin-bottom: 0;">
           Your QCAA marks and ATAR have been submitted anonymously.
         </p>
+        <button type="button" class="btn btn-download" id="downloadCsvBtn">Download CSV for Excel</button>
         <button type="button" class="btn btn-reset" id="resetBtn">Submit Another Response</button>
       </div>
 
@@ -650,6 +661,7 @@
     const reviewBox = document.getElementById('reviewBox');
     const errorBanner = document.getElementById('errorBanner');
     const resetBtn = document.getElementById('resetBtn');
+    const downloadCsvBtn = document.getElementById('downloadCsvBtn');
 
     function showError(message) {
       errorBanner.textContent = message;
@@ -921,6 +933,57 @@
       return true;
     }
 
+    function csvCell(value) {
+      const text = String(value);
+      const safeText = /^[\s\uFEFF]*[=+\-@]/.test(text) ? `'${text}` : text;
+      return `"${safeText.replace(/"/g, '""')}"`;
+    }
+
+    function buildSubmissionCsv(includeExcelBom = true) {
+      const atar = parseFloat(document.getElementById('atarInput').value).toFixed(2);
+      const adjustedAtarRaw = document.getElementById('adjustedAtarInput').value.trim();
+      const adjustedAtar = adjustedAtarRaw !== '' ? parseFloat(adjustedAtarRaw).toFixed(2) : 'N/A';
+      const notes = document.getElementById('notesInput').value.trim();
+      const subjects = collectSubjectData();
+      const headers = ['atar', 'adjusted_atar', 'subject_count', 'subjects_summary'];
+      const row = [
+        atar,
+        adjustedAtar,
+        String(subjects.length),
+        subjects.map((subject, index) =>
+          `${index + 1}. ${subject.name} — Overall: ${subject.overall}/100, External Exam: ${subject.external}`
+        ).join('\n')
+      ];
+
+      for (let index = 1; index <= MAX_SUBJECTS; index++) {
+        headers.push(`subject_${index}_name`, `subject_${index}_overall`, `subject_${index}_external`);
+        const subject = subjects[index - 1];
+        row.push(subject ? subject.name : '', subject ? subject.overall : '', subject ? subject.external : '');
+      }
+
+      headers.push('notes');
+      row.push(notes);
+
+      const csv = [headers, row]
+        .map((values) => values.map(csvCell).join(','))
+        .join('\r\n');
+      return includeExcelBom ? `\uFEFF${csv}` : csv;
+    }
+
+    function downloadSubmissionCsv() {
+      const blob = new Blob([buildSubmissionCsv()], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      const date = new Date();
+      const dateStamp = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      link.download = `qcaa-results-${dateStamp}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
     async function submitToFormspree() {
       nextBtn.textContent = 'Sending...';
       nextBtn.disabled = true;
@@ -941,6 +1004,7 @@
         (s, idx) => `${idx + 1}. ${s.name} — Overall: ${s.overall}/100, External Exam: ${s.external}`
       );
       formData.append('subjects_summary', summaryLines.join('\n'));
+      formData.append('csv_export', buildSubmissionCsv(false));
 
       subjects.forEach((s, idx) => {
         const n = idx + 1;
@@ -1009,6 +1073,8 @@
       currentSlide = 1;
       updateSlide();
     });
+
+    downloadCsvBtn.addEventListener('click', downloadSubmissionCsv);
 
     // Initialize with one subject card
     createSubjectCard();
